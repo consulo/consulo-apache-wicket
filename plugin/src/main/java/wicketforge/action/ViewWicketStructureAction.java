@@ -18,11 +18,9 @@ package wicketforge.action;
 import com.intellij.java.language.psi.PsiJavaFile;
 import consulo.codeEditor.Editor;
 import consulo.fileEditor.FileEditor;
-import consulo.fileEditor.structureView.StructureView;
 import consulo.fileEditor.structureView.StructureViewModel;
-import consulo.ide.impl.idea.ide.structureView.newStructureView.StructureViewComponent;
-import consulo.ide.impl.idea.ide.util.FileStructurePopup;
 import consulo.language.editor.PlatformDataKeys;
+import consulo.language.editor.structureView.StructureViewFactoryEx;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -33,7 +31,6 @@ import consulo.ui.ex.action.AnActionWithSyncUpdate;
 import consulo.ui.ex.action.Presentation;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.xml.language.psi.XmlFile;
-import jakarta.annotation.Nonnull;
 import wicketforge.psi.hierarchy.ClassStructureTreeModel;
 import wicketforge.psi.hierarchy.MarkupStructureTreeModel;
 
@@ -74,16 +71,7 @@ public class ViewWicketStructureAction extends AnAction implements AnActionWithS
         if (fileEditor == null) {
             return;
         }
-        StructureView structureView = new StructureViewComponent(fileEditor, viewModel, project, true);
-
-        FileStructurePopup popup = createStructureViewPopup(project, fileEditor, structureView);
-        popup.setTitle(psiFile.getName());
-        popup.show();
-    }
-
-    @Nonnull
-    private static FileStructurePopup createStructureViewPopup(@Nonnull Project project, @Nonnull FileEditor fileEditor, @Nonnull StructureView structureView) {
-        return new FileStructurePopup(project, fileEditor, structureView, true);
+        StructureViewFactoryEx.getInstanceEx(project).showPopup(fileEditor, viewModel, psiFile.getName());
     }
 
     @Override
