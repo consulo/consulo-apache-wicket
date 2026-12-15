@@ -15,6 +15,7 @@
  */
 package wicketforge.action;
 
+import consulo.navigation.NavigationRunner;
 import com.intellij.java.language.psi.JavaDirectoryService;
 import com.intellij.java.language.psi.PsiClass;
 import com.intellij.java.language.psi.PsiJavaFile;
@@ -82,11 +83,11 @@ public class ToggleAction extends AnAction implements AnActionWithSyncUpdate {
                 if (classFile != null) {
                     VirtualFile vf = classFile.getVirtualFile();
                     if (vf != null && FileEditorManager.getInstance(psiClass.getProject()).isFileOpen(vf)) {
-                        classFile.navigate(true);
+                        NavigationRunner.navigate(psiClass.getProject(), classFile, true);
                         return;
                     }
                 }
-                psiClass.navigate(true);
+                NavigationRunner.navigate(psiClass.getProject(), psiClass, true);
             }
         } else if (psiFile instanceof PsiJavaFile) {
             PsiClass psiClass = null;

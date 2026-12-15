@@ -15,6 +15,13 @@
  */
 package wicketforge.psi.hierarchy;
 
+import consulo.language.psi.util.EditSourceUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.intellij.java.language.psi.PsiClass;
 import com.intellij.java.language.psi.PsiJavaFile;
 import com.intellij.java.language.psi.PsiNewExpression;
@@ -75,18 +82,14 @@ public class ClassStructureTreeModel extends TextEditorBasedStructureViewModel
         }
 
         @Override
-        public void navigate(boolean requestFocus) {
-            psiJavaFile.navigate(requestFocus);
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return psiJavaFile.navigateAsync();
         }
 
         @Override
-        public boolean canNavigate() {
-            return psiJavaFile.canNavigate();
-        }
-
-        @Override
-        public boolean canNavigateToSource() {
-            return psiJavaFile.canNavigateToSource();
+        @RequiredReadAction
+        public NavigateOptions calcNavigateOptions() {
+            return psiJavaFile.calcNavigateOptions();
         }
 
         @Override
@@ -127,18 +130,14 @@ public class ClassStructureTreeModel extends TextEditorBasedStructureViewModel
         }
 
         @Override
-        public void navigate(boolean requestFocus) {
-            psiClass.navigate(requestFocus);
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return psiClass.navigateAsync();
         }
 
         @Override
-        public boolean canNavigate() {
-            return psiClass.canNavigate();
-        }
-
-        @Override
-        public boolean canNavigateToSource() {
-            return psiClass.canNavigateToSource();
+        @RequiredReadAction
+        public NavigateOptions calcNavigateOptions() {
+            return psiClass.calcNavigateOptions();
         }
 
         @Override
@@ -182,18 +181,13 @@ public class ClassStructureTreeModel extends TextEditorBasedStructureViewModel
             }
 
             @Override
-            public void navigate(boolean requestFocus) {
-                PsiNavigateUtil.navigate(newComponentItem != null ? newComponentItem.getWicketIdExpression() : psiElement);
+            public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+                return Navigatable.navigationTo(request -> EditSourceUtil.getDescriptor(newComponentItem != null ? newComponentItem.getWicketIdExpression() : psiElement));
             }
 
             @Override
-            public boolean canNavigate() {
-                return true;
-            }
-
-            @Override
-            public boolean canNavigateToSource() {
-                return true;
+            public NavigateOptions calcNavigateOptions() {
+                return NavigateOptions.SOURCE;
             }
 
             @Override

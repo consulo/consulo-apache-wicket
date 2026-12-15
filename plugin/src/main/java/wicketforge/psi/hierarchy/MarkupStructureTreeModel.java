@@ -15,6 +15,12 @@
  */
 package wicketforge.psi.hierarchy;
 
+import consulo.language.psi.util.EditSourceUtil;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import consulo.fileEditor.structureView.StructureViewTreeElement;
 import consulo.fileEditor.structureView.tree.TreeElement;
 import consulo.language.editor.structureView.TextEditorBasedStructureViewModel;
@@ -71,18 +77,13 @@ public class MarkupStructureTreeModel extends TextEditorBasedStructureViewModel 
         }
 
         @Override
-        public void navigate(boolean requestFocus) {
-            PsiNavigateUtil.navigate(markupWicketIdItem.getAttributeValue());
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return Navigatable.navigationTo(request -> EditSourceUtil.getDescriptor(markupWicketIdItem.getAttributeValue()));
         }
 
         @Override
-        public boolean canNavigate() {
-            return true;
-        }
-
-        @Override
-        public boolean canNavigateToSource() {
-            return true;
+        public NavigateOptions calcNavigateOptions() {
+            return NavigateOptions.SOURCE;
         }
 
         @Override
