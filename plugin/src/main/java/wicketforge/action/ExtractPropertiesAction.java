@@ -19,8 +19,7 @@ import com.intellij.java.language.impl.JavaFileType;
 import com.intellij.java.language.psi.*;
 import com.intellij.lang.properties.PropertiesUtil;
 import com.intellij.lang.properties.psi.PropertiesFile;
-import consulo.application.ApplicationManager;
-import consulo.application.util.function.Computable;
+import consulo.application.WriteAction;
 import consulo.codeEditor.CaretModel;
 import consulo.codeEditor.Editor;
 import consulo.codeEditor.SelectionModel;
@@ -38,21 +37,18 @@ import consulo.ui.ex.action.DumbAwareAction;
 import consulo.ui.ex.action.Presentation;
 import consulo.ui.ex.awt.Messages;
 import consulo.xml.language.psi.XmlFile;
+import jakarta.annotation.Nonnull;
 import wicketforge.action.ui.ExtractPropertiesDialog;
 import wicketforge.search.ClassIndex;
 import wicketforge.util.WicketFileUtil;
 import wicketforge.util.WicketPsiUtil;
 
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
-
 /**
  * Extract text from java/markup to a properties file.
  */
 public class ExtractPropertiesAction extends DumbAwareAction implements AnActionWithSyncUpdate {
-
-    @RequiredUIAccess
     @Override
+    @RequiredUIAccess
     public void actionPerformed(@Nonnull AnActionEvent e) {
         Editor editor = e.getData(Editor.KEY);
         if (editor == null) {
@@ -108,64 +104,56 @@ public class ExtractPropertiesAction extends DumbAwareAction implements AnAction
             return;
         }
 
-        ExtractPropertiesDialog.ActionRunnable actionRunnable = new ExtractPropertiesDialog.ActionRunnable() {
-            @Override
-            public boolean run(@Nullable final Object selectedItem, @Nonnull final PsiDirectory destinationDirectory, final @Nonnull String key, final @Nonnull String value) {
-                return ApplicationManager.getApplication().runWriteAction(new Computable<Boolean>() {
-                    @Override
-                    public Boolean compute() {
-                        final PropertiesFile propertiesFile;
+        ExtractPropertiesDialog.ActionRunnable actionRunnable = (selectedItem, destinationDirectory, key, value) -> WriteAction.compute(() -> {
+            final PropertiesFile propertiesFile;
 
-                        if (selectedItem instanceof ExtractPropertiesDialog.NewPropertiesFileInfo) {
-                            // create new properties file
-                            ExtractPropertiesDialog.NewPropertiesFileInfo newPropertiesFileInfo = (ExtractPropertiesDialog.NewPropertiesFileInfo) selectedItem;
-                            PsiElement element = WicketFileUtil.createFileFromTemplate(newPropertiesFileInfo.getName(), destinationDirectory, newPropertiesFileInfo.getPropertiesType().getTemplateName());
-                            if (element == null) {
-                                Messages.showErrorDialog(project, "Could not create properties file.", "Extract Text");
-                                return false;
-                            }
-                            propertiesFile = PropertiesUtil.getPropertiesFile((PsiFile) element);
-                        }
-                        else if (selectedItem instanceof PropertiesFile) {
-                            // use existing properties file
-                            propertiesFile = (PropertiesFile) selectedItem;
-                        }
-                        else {
-                            throw new IllegalArgumentException("Unsupported type " + selectedItem);
-                        }
-
-                        if (propertiesFile != null) {
-                            // add
-                            propertiesFile.addProperty(key, value);
-
-                            if (psiFile instanceof XmlFile) {
-                                // replace in html with wicket:message
-                                String startTag = String.format("<wicket:message key=\"%s\">", key);
-                                String endTag = "</wicket:message>";
-                                CaretModel caret = editor.getCaretModel();
-                                SelectionModel selection = editor.getSelectionModel();
-                                int start = selection.getSelectionStart();
-                                int end = selection.getSelectionEnd();
-                                selection.removeSelection();
-
-                                caret.moveToOffset(start);
-                                EditorModificationUtil.insertStringAtCaret(editor, startTag);
-                                // move the caret to the end of the selection
-                                caret.moveToOffset(startTag.length() + end);
-                                EditorModificationUtil.insertStringAtCaret(editor, endTag);
-                            }
-                            else if (psiFile instanceof PsiJavaFile) {
-                                // replace in java with getString(...)
-                                final PsiExpression expression = JavaPsiFacade.getElementFactory(psiClass.getProject()).createExpressionFromText("getString(\"" + key + "\")", psiClass);
-                                psiElement.getParent().replace(expression);
-                            }
-                        }
-
-                        return true;
-                    }
-                });
+            if (selectedItem instanceof ExtractPropertiesDialog.NewPropertiesFileInfo) {
+                // create new properties file
+                ExtractPropertiesDialog.NewPropertiesFileInfo newPropertiesFileInfo = (ExtractPropertiesDialog.NewPropertiesFileInfo) selectedItem;
+                PsiElement element = WicketFileUtil.createFileFromTemplate(newPropertiesFileInfo.getName(), destinationDirectory, newPropertiesFileInfo.getPropertiesType().getTemplateName());
+                if (element == null) {
+                    Messages.showErrorDialog(project, "Could not create properties file.", "Extract Text");
+                    return false;
+                }
+                propertiesFile = PropertiesUtil.getPropertiesFile((PsiFile) element);
             }
-        };
+            else if (selectedItem instanceof PropertiesFile) {
+                // use existing properties file
+                propertiesFile = (PropertiesFile) selectedItem;
+            }
+            else {
+                throw new IllegalArgumentException("Unsupported type " + selectedItem);
+            }
+
+            if (propertiesFile != null) {
+                // add
+                propertiesFile.addProperty(key, value);
+
+                if (psiFile instanceof XmlFile) {
+                    // replace in html with wicket:message
+                    String startTag = String.format("<wicket:message key=\"%s\">", key);
+                    String endTag = "</wicket:message>";
+                    CaretModel caret = editor.getCaretModel();
+                    SelectionModel selection = editor.getSelectionModel();
+                    int start = selection.getSelectionStart();
+                    int end = selection.getSelectionEnd();
+                    selection.removeSelection();
+
+                    caret.moveToOffset(start);
+                    EditorModificationUtil.insertStringAtCaret(editor, startTag);
+                    // move the caret to the end of the selection
+                    caret.moveToOffset(startTag.length() + end);
+                    EditorModificationUtil.insertStringAtCaret(editor, endTag);
+                }
+                else if (psiFile instanceof PsiJavaFile) {
+                    // replace in java with getString(...)
+                    final PsiExpression expression = JavaPsiFacade.getElementFactory(psiClass.getProject()).createExpressionFromText("getString(\"" + key + "\")", psiClass);
+                    psiElement.getParent().replace(expression);
+                }
+            }
+
+            return true;
+        });
         ExtractPropertiesDialog dialog = new ExtractPropertiesDialog(project, actionRunnable, "Extract Text", psiClass, psiDirectory, selectedText);
         dialog.show();
     }
