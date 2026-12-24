@@ -20,6 +20,7 @@ import com.intellij.java.language.psi.PsiClass;
 import com.intellij.java.language.psi.PsiJavaFile;
 import consulo.codeEditor.Editor;
 import consulo.language.editor.intention.IntentionAction;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -71,6 +72,12 @@ abstract class AddMarkupIntention implements IntentionAction {
                 WicketForgeFacet.isLibraryPresent(element.getModule()) && // let user create page/panel when we have a wicket-lib (so we can detect new facet)
                 isApplicableForClass(psiClass) &&
                 !hasResourceFile(psiClass);
+    }
+
+    @Override
+    @Nonnull
+    public IntentionPreviewInfo generatePreview(@Nonnull Project project, @Nonnull Editor editor, @Nonnull PsiFile psiFile) {
+        return IntentionPreviewInfo.EMPTY;
     }
 
     @Override
